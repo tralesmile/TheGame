@@ -1,0 +1,11 @@
+// Plays every campaign stage with an average AI pilot at the card level a player normally has by then.
+import { Battle } from '../src/sim/battle.js'; import { AI } from '../src/sim/ai.js'; import { newGame, unlockCard } from '../src/core/nation.js'; import { stageBattle, stageLevel, nightBattle, grant } from '../src/core/war.js'; import { STAGES } from '../src/data/story.js'; import { BOONS } from '../src/data/nation.js'; import { CARDS } from '../src/data/cards.js';
+const N = +process.argv[2] || 12, s = newGame(0); let out = [];
+const best = () => { const own = Object.keys(s.cards), u = own.filter(c => CARDS[c].kind === 'unit').slice(-5), sp = own.filter(c => CARDS[c].kind === 'spell').slice(-2), b = own.filter(c => CARDS[c].kind === 'building').slice(-1); return [...u, ...sp, ...b]; };
+for (let i = 0; i < 30; i++) {
+  const L = stageLevel(i); for (const c in s.cards) s.cards[c].lvl = L; for (const h in s.heroes) s.heroes[h].lvl = Math.max(1, L - 1); s.tiles['0,0'].lvl = Math.max(1, Math.min(15, L)); s.tiles['1,0'] = { b: 'barracks', lvl: L - 1 }; s.tiles['0,1'] = { b: 'range', lvl: Math.max(0, L - 3) }; if (i > 6) s.decks[0] = best();
+  let w = 0, t = 0, fl = 0; for (let n = 0; n < N; n++) { const o = stageBattle(s, i, n * 97 + 5), b = new Battle(o), a = [new AI(b, 0, 0.6, n)]; if (o.ai) a.push(new AI(b, 1, o.ai.skill, n + 50)); while (!b.over && b.time < 600) { a.forEach(x => x.step(0.05)); b.step(0.05); b.events.length = 0; } w += b.over?.winner === 0; t += b.time; fl += b.stats.towersLost; }
+  out.push(`${String(i + 1).padStart(2)} ${STAGES[i].name.padEnd(24)} ${STAGES[i].mode.padEnd(6)} L${L} win ${(w / N * 100).toFixed(0).padStart(3)}%  ${(t / N).toFixed(0)}s  lost ${(fl / N).toFixed(1)}`); const g = STAGES[i].give || {}; if (g.card) unlockCard(s, g.card); if (g.hero) grant(s, { hero: g.hero });
+}
+console.log(out.join('\n'));
+for (const L of [1, 5, 10]) { for (const c in s.cards) s.cards[c].lvl = L; s.tiles['0,0'].lvl = L; let tot = []; for (let n = 0; n < 6; n++) { const b = new Battle(nightBattle(s, n * 13 + 1)), a = new AI(b, 0, 0.7, n); while (!b.over && b.time < 3000) { if (b.boonPending) b.boon(BOONS[(n + b.wave) % BOONS.length]); a.step(0.05); b.step(0.05); b.events.length = 0; } tot.push(b.wave - 1); } console.log('Long Night at card level', L, 'waves:', tot.join(' ')); }
