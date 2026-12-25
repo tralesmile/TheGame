@@ -61,7 +61,7 @@ export const CARDS = {
     u: { model: 'skeleton_mage', hold: { r: 'Skeleton_Staff' }, atk: 'Spellcast_Shoot', count: 1, hp: 470, dmg: 82, rate: 1.5, range: 5, speed: 1.2, splash: 1, scale: 1, proj: 'soul', summon: { id: 'thralls', n: 2, every: 6 } } },
 
   giant: { name: 'Cinder Giant', kind: 'unit', cost: 6, rarity: 'legendary', age: 5, desc: 'Walks to the nearest building and ends the argument.',
-    u: { model: 'barbarian', show: ['1H_Axe'], tint: 0xff8a5c, atk: '1H_Melee_Attack_Chop', count: 1, hp: 2900, dmg: 215, rate: 1.6, range: 1.2, speed: 0.95, splash: 1.3, scale: 1.85, targets: 'building', radius: 0.8 } },
+    u: { model: 'barbarian', show: ['1H_Axe'], tint: 0xffb394, atk: '1H_Melee_Attack_Chop', count: 1, hp: 2900, dmg: 215, rate: 1.6, range: 1.2, speed: 0.95, splash: 1.3, scale: 1.85, targets: 'building', radius: 0.8 } },
   sunlance: { name: 'Sunlance', kind: 'spell', cost: 5, rarity: 'legendary', age: 5, desc: 'Three spears of daylight find the three strongest enemies.',
     s: { type: 'lance', radius: 3.4, dmg: 430, tower: 0.4, strikes: 3, delay: 0.5 } },
 };

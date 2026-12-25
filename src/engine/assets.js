@@ -18,8 +18,10 @@ export async function loadAll(progress = () => {}) {
   src.world.scene.traverse(o => { if (o.isMesh && !worldTex) worldTex = o.material.map; });
   worldTex.anisotropy = 4; worldMat = snowify(new THREE.MeshLambertMaterial({ map: worldTex }));
   src.world.scene.traverse(o => { if (o.isMesh) o.material = worldMat; });
-  src.world.scene.updateMatrixWorld(true);
+  src.world.scene.updateMatrixWorld(true); for (const k in src) src[k].scene.traverse(o => { if (o.geometry) o.geometry.userData.shared = true; });
 }
+/** Free everything a finished scene put on the GPU, except models and materials shared by the whole game. */
+export function freeScene(scene) { const keep = new Set([worldMat, ...tints.values()]); scene.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.shadow?.map) { o.shadow.map.dispose(); o.shadow.map = null; } if (o.material) for (const m of [].concat(o.material)) if (!keep.has(m)) m.dispose(); }); }
 
 /** One building, tile or prop from the shared world file. Children named "fan"/"wheel" keep turning. */
 export function prop(name, { mat, shadow = true } = {}) {
@@ -29,7 +31,7 @@ export function prop(name, { mat, shadow = true } = {}) {
 /** Merged geometry of a prop, baked to model space, for InstancedMesh use. */
 export function geo(name) {
   const n = src.world.scene.getObjectByName(name), out = []; n.updateWorldMatrix(true, true); const inv = n.matrixWorld.clone().invert();
-  n.traverse(o => { if (o.isMesh) { const g = o.geometry.clone(), m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld); for (const k of ['position', 'normal', 'uv']) { const a = g.attributes[k], f = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let j = 0; j < a.itemSize; j++) f[i * a.itemSize + j] = a.getComponent(i, j); g.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize)); } g.applyMatrix4(m); out.push(g); } });
+  n.traverse(o => { if (o.isMesh) { const g = o.geometry.clone(), m = new THREE.Matrix4(); g.userData = {}; m.multiplyMatrices(inv, o.matrixWorld); for (const k of ['position', 'normal', 'uv']) { const a = g.attributes[k], f = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let j = 0; j < a.itemSize; j++) f[i * a.itemSize + j] = a.getComponent(i, j); g.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize)); } g.applyMatrix4(m); out.push(g); } });
   if (out.length === 1) return out[0]; const pos = [], nor = [], uv = [], idx = []; let b = 0; for (const g of out) { pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...g.attributes.uv.array); for (const i of g.index.array) idx.push(i + b); b += g.attributes.position.count; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
 }

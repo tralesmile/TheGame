@@ -1,0 +1,9 @@
+{
+  "appId": "com.tralesmile.embercrown",
+  "appName": "Embercrown",
+  "webDir": "dist",
+  "backgroundColor": "#0d2130",
+  "android": { "backgroundColor": "#0d2130" },
+  "ios": { "backgroundColor": "#0d2130", "contentInset": "never", "scrollEnabled": false },
+  "plugins": { "SplashScreen": { "launchAutoHide": false, "backgroundColor": "#0d2130" }, "LocalNotifications": { "smallIcon": "ic_stat_ember" } }
+}

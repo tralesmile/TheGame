@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Embercrown</string>
+    <string name="title_activity_main">Embercrown</string>
+    <string name="package_name">com.tralesmile.embercrown</string>
+    <string name="custom_url_scheme">com.tralesmile.embercrown</string>
+</resources>

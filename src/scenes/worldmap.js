@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Actor, prop, scatter } from '../engine/assets.js'; import { FX } from '../engine/fx.js'; import { Sky, Snowfall, U } from '../engine/shaders.js'; import { lights, shadowBox } from '../engine/stage.js'; import { STAGES, CHAPTERS } from '../data/story.js'; import { rng } from '../core/rng.js'; import { HEROES } from '../data/cards.js';
+import { Actor, prop, scatter, freeScene } from '../engine/assets.js'; import { FX } from '../engine/fx.js'; import { Sky, Snowfall, U } from '../engine/shaders.js'; import { lights, shadowBox } from '../engine/stage.js'; import { STAGES, CHAPTERS } from '../data/story.js'; import { rng } from '../core/rng.js'; import { HEROES } from '../data/cards.js';
 const SQ = Math.sqrt(3); export const nodePos = i => ({ x: Math.sin(i * 1.15) * 2.6 + Math.sin(i * 0.5) * 0.8, z: -i * 3.4 });
 /** The road north: all thirty battles on one long strip of country. */
 export class WorldMap {
@@ -16,7 +16,7 @@ export class WorldMap {
     this.hero?.dispose(); const h = HEROES[s.hero]?.u || { model: 'knight', show: ['1H_Sword'] }; this.hero = new Actor({ ...h, scale: 0.42 }); const p = nodePos(Math.min(29, s.stage)); this.hero.root.position.set(p.x + 0.2, 0, p.z + 1.15); this.scene.add(this.hero.root);
   }
   pan(dx, dy) { this.want = Math.max(0, Math.min(29, this.want + dy * 0.017 * (900 / this.stage.h))); } zoom() {}
-  enter() { U.uSnow.value = 1; this.ch = -1; } leave() {}
+  enter() { U.uSnow.value = 1; this.ch = -1; } leave() { this.hero.dispose(); freeScene(this.scene); }
   resize() { this.fx.px(this.stage.px); this.snow.u.px.value = this.stage.r.getPixelRatio() * this.stage.h / 900; this.camera.fov = this.stage.w / this.stage.h > 0.8 ? 34 : 40; this.camera.updateProjectionMatrix(); }
   onQuality(q) { this.fx.scale = q.fx; if (q.shadow) this.L.key.shadow.mapSize.set(q.shadow, q.shadow); this.L.key.shadow.map?.dispose(); this.L.key.shadow.map = null; }
   project(i) { const p = nodePos(i), v = new THREE.Vector3(p.x, 0, p.z + 0.95).project(this.camera); return { x: (v.x + 1) / 2 * this.stage.w, y: (1 - v.y) / 2 * this.stage.h, on: v.z < 1 && Math.abs(v.y) < 1.1 }; }

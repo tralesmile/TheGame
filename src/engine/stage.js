@@ -16,7 +16,7 @@ export class Stage {
   apply(l) { this.level = l; const q = this.q = Q[l]; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr)); const s = !!q.shadow; if (this.r.shadowMap.enabled !== s) { this.r.shadowMap.enabled = s; this.view?.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => (m.needsUpdate = true)); }); } this.build(); this.view?.onQuality?.(q); this.resize(); }
   setView(v) { this.view?.leave?.(); this.view = v; v.onQuality?.(this.q); this.build(); this.resize(); v.enter?.(); }
   build() {
-    this.comp?.dispose(); this.comp = null; if (!this.view || !this.q.bloom) return; const s = this.r.getDrawingBufferSize(new THREE.Vector2()), rt = new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, samples: this.q.aa });
+    this.comp?.passes.forEach(p => p.dispose?.()); this.comp?.dispose(); this.comp = this.grade = null; if (!this.view || !this.q.bloom) return; const s = this.r.getDrawingBufferSize(new THREE.Vector2()), rt = new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, samples: this.q.aa });
     this.comp = new EffectComposer(this.r, rt); this.comp.addPass(new RenderPass(this.view.scene, this.view.camera)); this.bloom = new UnrealBloomPass(new THREE.Vector2(s.x / 2, s.y / 2), this.view.bloom ?? 0.5, 0.5, 0.98); this.comp.addPass(this.bloom); this.comp.addPass(new OutputPass()); this.grade = new ShaderPass(GRADE); this.comp.addPass(this.grade);
   }
   resize() { const w = innerWidth, h = innerHeight; this.w = w; this.h = h; this.r.setSize(w, h, false); this.comp?.setPixelRatio(this.r.getPixelRatio()); this.comp?.setSize(w, h); if (this.view) { this.view.camera.aspect = w / h; this.view.camera.updateProjectionMatrix(); this.view.resize?.(w, h); } }

@@ -33,9 +33,10 @@ export class Game {
   }
   found() {
     let b = 'blue'; const inp = el('input', { type: 'text', maxlength: 16, value: 'Hearthold', 'aria-label': 'Name of your nation' }), list = el('div.stack'); const draw = () => list.replaceChildren(...Object.entries(BANNERS).map(([k, v]) => el(`button.bn${b === k ? '.on' : ''}`, { onclick: () => { b = k; this.sfx('tap'); draw(); } }, el('span.crest', { style: `background:${v.color}` }, v.name[0]), el('div', el('b', v.name), el('div.sm.muted', v.text), el('div.sm', v.bonus))))); draw();
-    this.scr.open('Found your nation', el('div', el('p.sec', 'What will they call it?'), inp, el('p.sec', 'Choose a banner'), list, el('div.act', el('button.btn.wide', { id: 'found', onclick: () => { const name = inp.value.trim().slice(0, 16) || 'Hearthold'; this.s = N.newGame(Date.now(), { name, banner: b }); this.isNew = false; this.city.leave(); this.city = new City(this.stage, this.s); this.city.d = 40; this.stage.setView(this.city); this.scr.closeAll(); this.story(PROLOGUE).then(() => this.enter()); } }, 'Raise the banner'))), { lock: true });
+    this.scr.open('Found your nation', el('div', el('p.sec', 'What will they call it?'), inp, el('p.sec', 'Choose a banner'), list, el('div.act', el('button.btn.wide', { id: 'found', onclick: () => { const name = inp.value.trim().slice(0, 16) || 'Hearthold'; this.s = N.newGame(Date.now(), { name, banner: b }); this.isNew = false; this.newCity(); this.city.d = 40; this.scr.closeAll(); this.story(PROLOGUE).then(() => this.enter()); } }, 'Raise the banner'))), { lock: true });
   }
-  enter() { this.playing = true; this.city.cine = false; this.city.goal = { x: 0, z: 1.2, d: 25 }; this.scr.hud(); this.away(); this.persist(); }
+  newCity() { const old = this.city; this.city = new City(this.stage, this.s); this.stage.setView(this.city); old.dispose(); }
+  enter() { this.playing = true; this.city.cine = false; this.city.goal = { x: 0, z: -0.6, d: 26 }; this.scr.hud(); this.away(); this.persist(); }
   away() {
     const s = this.s, now = Date.now(), r = N.offline(s, now), day = P.newDay(s, now); this.city?.sync(); this.scr.refresh(); if (r.sec > 300) this.scr.welcome(r); if (day !== null && s.quest > 3) this.scr.queue(() => this.scr.gift()); this.scr.pump();
   }
@@ -66,7 +67,7 @@ export class Game {
   goTo(go) { const [a, b] = (go || '').split(':'), S = this.scr; if (a === 'build') { const own = Object.keys(this.s.tiles).find(k => this.s.tiles[k].b === b); if (own) { this.city.focus(own, 18); S.building(own); } else S.place(b); } else ({ war: () => this.toMap(), ember: () => S.building('0,0'), cards: () => S.cards(), raid: () => this.toMap('raid'), night: () => this.toMap('night'), tech: () => S.tech(), edict: () => N.openEdict(this.s) ? S.edict() : S.building('0,0'), expedition: () => S.trips() })[a]?.(); }
 
   // ───────── scenes ─────────
-  toMap(tab) { this.scr.closeAll(); this.scr.clearHud(); if (!this.map) { this.map = new WorldMap(this.stage, this.s); this.map.onChapter = () => this.scr.mapHud(); } this.stage.setView(this.map); A.music('story'); this.scr.mapHud(); if (tab) this.scr[tab](); }
+  toMap(tab) { this.scr.closeAll(); this.scr.clearHud(); if (!this.map) { this.map = new WorldMap(this.stage, this.s); this.map.onChapter = () => this.scr.mapHud(); this.stage.setView(this.map); } A.music('story'); this.scr.mapHud(); if (tab) this.scr[tab](); }
   toCity() { this.scr.closeAll(); this.map = null; this.arena = null; this.stage.setView(this.city); A.music('city'); this.scr.hud(); this.city.sync(); this.scr.pump(); }
   async stageStart(i) { const st = STAGES[i]; this.scr.closeAll(); if (i === this.s.stage && st.pre) await this.story(st.pre); this.fight(W.stageBattle(this.s, i)); }
   fight(o) {
@@ -74,11 +75,11 @@ export class Game {
   }
   async finish(b) {
     const o = this.setup, s = this.s, w = W.settle(s, o, b, Date.now()); this.persist(); A.music('story'); this.sfx(w.won || o.kind === 'night' ? 'win' : 'lose'); this.buzz('heavy'); await this.bui.result(o, w, b); this.bui.hide(); const st = STAGES[o.stage];
-    if (o.kind === 'stage' && w.first) { if (st.post) await this.story(st.post); if (w.end) { await this.ending(); return this.toCity(); } }
+    if (o.kind === 'stage' && w.first) { if (st.post) await this.story(st.post); if (w.end) { this.toCity(); this.scr.clearHud(); this.city.cine = true; this.city.goal = { x: 0, z: 0, d: 27 }; await this.ending(); this.city.cine = false; this.city.goal = { x: 0, z: 0, d: 27 }; return this.toCity(); } }
     this.arena = null; if (o.kind === 'stage' && s.quest > 3) { this.map = null; this.toMap(); } else if (o.kind === 'raid') { this.map = null; this.toMap('raid'); } else this.toCity(); this.scr.refresh();
   }
   async ending() {
-    const pick = await new Promise(r => { const e = el('div.story', el('div.say.narr', el('div', ENDING.ask, el('div.act', ...['sun', 'share'].map(k => el('button.btn.wide', { onclick: () => { e.remove(); r(k); } }, ENDING[k].t)))))); this.ui.append(e); }); this.s.ending = pick; this.persist(); this.sfx('age'); await this.story(ENDING[pick].lines); await this.story(ENDING.coda);
+    const pick = await new Promise(r => { const e = el('div.story', el('div.say.narr', el('div', ENDING.ask, el('div.act', ...['sun', 'share'].map(k => el('button.btn.wide', { onclick: () => { e.remove(); r(k); } }, ENDING[k].t)))))); this.ui.append(e); }); this.s.ending = pick; this.persist(); this.sfx('age'); this.city.enter(); this.city.goal.d = 40; this.stage.set('flash', 0.6); this.city.celebrate(0, 0, true); this.city.fx.beam(0, 0, 'gold', { w: 3, h: 60, life: 5 }); await this.story(ENDING[pick].lines); await this.story(ENDING.coda);
   }
   /** Visual-novel style scene. Tap to finish a line, tap again for the next. */
   story(lines) {
@@ -86,5 +87,5 @@ export class Game {
       const next = () => { if (++i >= lines.length) return end(); const [k, t] = lines[i]; full = t; txt = el('span'); box.className = 'say' + (k ? '' : ' narr'); box.replaceChildren(...(k ? [el('h3', SPEAKERS[k])] : []), el('p', txt), el('span.nx', 'Tap to continue')); if (k !== last) who.replaceChildren(...(k ? [el('img', { src: `./art/bust_${k}.webp`, alt: '' })] : [])); who.style.display = k ? '' : 'none'; last = k; let n = 0; clearInterval(tm); tm = setInterval(() => { n += 2; txt.textContent = full.slice(0, n); if (n % 6 === 0) this.sfx('blip'); if (n >= full.length) { clearInterval(tm); tm = 0; } }, 28); };
       this.ui.append(root); next(); });
   }
-  newDawn() { W.newDawn(this.s); this.scr.closeAll(); this.city.leave(); this.city = new City(this.stage, this.s); this.stage.setView(this.city); this.sfx('age'); this.persist(); this.toCity(); this.story([['', 'The first Warden kept one winter. You have chosen another.'], ['aldric', 'Colder this time. Good thing we know the way.']]); }
+  newDawn() { W.newDawn(this.s); this.scr.closeAll(); this.newCity(); this.sfx('age'); this.persist(); this.toCity(); this.story([['', 'The first Warden kept one winter. You have chosen another.'], ['aldric', 'Colder this time. Good thing we know the way.']]); }
 }

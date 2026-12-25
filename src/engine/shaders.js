@@ -16,7 +16,7 @@ export function snowify(m) {
       vW=(modelMatrix*ww).xyz; vWN=normalize(mat3(modelMatrix)*wn);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform vec3 uHeat,uSnowCol; uniform float uSnow,uStorm,uTime;\n${NOISE}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-      { vec3 c=diffuseColor.rgb; float gr=step(c.r*.97,c.g)*step(c.b*1.9,c.g)*step(c.g*.4,c.r); diffuseColor.rgb=mix(c,vec3(c.r*.4,c.g*.86,c.b*1.5+.035),gr); }
+      { vec3 c=diffuseColor.rgb; float gr=step(c.r*.97,c.g)*step(c.b*1.9,c.g)*step(c.g*.4,c.r); diffuseColor.rgb=mix(c,vec3(c.r*.3,c.g*.84,c.b*1.6+.045),gr); }
       float nz=fbm(vW.xz*1.1); float dH=length(vW.xz-uHeat.xy)+(nz-.5)*1.5; float cold=smoothstep(uHeat.z-.45,uHeat.z+.55,dH);
       float up=smoothstep(.25,.7,vWN.y+(nz-.5)*.5); float cover=up*uSnow*max(cold,uStorm*.85*smoothstep(.3,.62,nz+uStorm*.12));
       diffuseColor.rgb=mix(diffuseColor.rgb*mix(vec3(1.),vec3(.78,.84,.92),cold*uSnow),uSnowCol*(.86+.18*nz),cover);
