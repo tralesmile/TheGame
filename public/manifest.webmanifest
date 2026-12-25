@@ -1,0 +1,1 @@
+{ "name": "Embercrown: Last Nation", "short_name": "Embercrown", "start_url": "./", "display": "fullscreen", "orientation": "portrait", "background_color": "#0d2130", "theme_color": "#0d2130", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }] }

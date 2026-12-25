@@ -157,3 +157,6 @@ export function offline(s, now) {
   news.push(...tick(s, 0.001, now, true)); s.res.food = Math.max(s.res.food, Math.min(before.food, 40)); s.res.coal = Math.max(s.res.coal, Math.min(before.coal, 40)); s.coalOut = s.res.coal <= 0;
   s.last = now; const got = {}; for (const r of RES) got[r] = Math.round(s.res[r] - before[r]); return { sec, used, got, news };
 }
+/** The market swaps a tenth of your storehouse at a time. */
+export const tradeRate = s => Math.min(0.8, 0.5 + levelOf(s, 'market') * 0.02);
+export function trade(s, a, b) { if (!levelOf(s, 'market')) return 'Build a Market first'; const n = Math.min(s.res[a], Math.round(storage(s) * 0.1)); if (n < 10) return 'Not enough to trade'; s.res[a] -= n; gain(s, { [b]: Math.round(n * tradeRate(s)) }); return null; }

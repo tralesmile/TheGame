@@ -1,0 +1,13 @@
+// Everything that differs between a phone app and a browser tab lives here.
+import { Capacitor } from '@capacitor/core'; import { App } from '@capacitor/app'; import { Haptics, ImpactStyle } from '@capacitor/haptics'; import { Preferences } from '@capacitor/preferences'; import { LocalNotifications } from '@capacitor/local-notifications'; import { StatusBar } from '@capacitor/status-bar'; import { SplashScreen } from '@capacitor/splash-screen';
+export const native = Capacitor.isNativePlatform(); const KEY = 'embercrown.save'; let mem = null; const quiet = p => Promise.resolve(p).catch(() => null);
+const parse = s => { try { const o = JSON.parse(s); return o && o.v ? o : null; } catch { return null; } };
+export async function load() { let a = null, b = null; try { a = parse(localStorage.getItem(KEY)); } catch { /* storage blocked */ } if (native) b = parse((await quiet(Preferences.get({ key: KEY })))?.value); return [a, b, mem].filter(Boolean).sort((x, y) => y.last - x.last)[0] || null; }
+export function save(s) { const t = JSON.stringify(s); mem = s; try { localStorage.setItem(KEY, t); } catch { /* keep the in-memory copy */ } if (native) quiet(Preferences.set({ key: KEY, value: t })); }
+export function wipe() { mem = null; try { localStorage.removeItem(KEY); } catch { /* nothing to remove */ } if (native) return quiet(Preferences.remove({ key: KEY })); }
+export function buzz(kind = 'light') { if (native) quiet(Haptics.impact({ style: { light: ImpactStyle.Light, medium: ImpactStyle.Medium, heavy: ImpactStyle.Heavy }[kind] })); else try { navigator.vibrate?.({ light: 8, medium: 18, heavy: 35 }[kind]); } catch { /* not supported */ } }
+export function init({ back, pause, resume }) { if (native) { quiet(StatusBar.hide()); quiet(SplashScreen.hide()); App.addListener('backButton', back); App.addListener('appStateChange', ({ isActive }) => (isActive ? resume() : pause())); } document.addEventListener('visibilitychange', () => (document.hidden ? pause() : resume())); addEventListener('pagehide', pause); }
+export async function askNotify() { if (!native) return false; const r = await quiet(LocalNotifications.requestPermissions()); return r?.display === 'granted'; }
+/** At most two quiet reminders, only if the player switched them on. */
+export async function remind(list) { if (!native) return; await quiet(LocalNotifications.cancel({ notifications: [{ id: 1 }, { id: 2 }] })); if (list.length) quiet(LocalNotifications.schedule({ notifications: list.slice(0, 2).map((n, i) => ({ id: i + 1, title: 'Embercrown', body: n.text, schedule: { at: new Date(n.at) } })) })); }
+export const exit = () => native && App.minimizeApp?.();
