@@ -16,9 +16,9 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm test
-      - run: npx vite build
-      - uses: actions/upload-artifact@v5
-        with: { name: embercrown-web, path: dist }
+      - run: npm run single && cp single/index.html Embercrown.html
+      - uses: actions/upload-artifact@v6
+        with: { name: embercrown-one-file, path: Embercrown.html }
   android:
     needs: test
     runs-on: ubuntu-latest
@@ -32,7 +32,7 @@ jobs:
       - run: npx vite build && npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew --no-daemon assembleDebug
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk Embercrown.apk
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with: { name: embercrown-android, path: Embercrown.apk }
   ios:
     needs: test
@@ -48,7 +48,7 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos
           -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
       - run: mkdir Payload && cp -R build/Build/Products/Release-iphoneos/App.app Payload/ && zip -qry Embercrown-unsigned.ipa Payload
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with: { name: embercrown-ios-unsigned, path: Embercrown-unsigned.ipa }
   release:
     needs: [android, ios]
@@ -61,6 +61,6 @@ jobs:
         with: { path: out, merge-multiple: false }
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          FILES=$(find out -name '*.apk' -o -name '*.ipa')
+          FILES=$(find out -name '*.apk' -o -name '*.ipa' -o -name '*.html')
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest $FILES --target "$GITHUB_SHA" --title "Embercrown, newest build" --notes "Android: open Embercrown.apk on your phone and allow the install. iPhone: the .ipa is unsigned; see docs/BUILDING.md. Built from $GITHUB_SHA."
+          gh release create latest $FILES --target "$GITHUB_SHA" --title "Embercrown, newest build" --notes "Android: open Embercrown.apk on your phone and allow the install. iPhone: the .ipa is unsigned; see docs/BUILDING.md. Computer: open Embercrown.html in a browser. Built from $GITHUB_SHA."

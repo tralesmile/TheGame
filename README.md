@@ -17,7 +17,7 @@ Embercrown is a 3D strategy game for **Android and iOS** that joins four kinds o
 
 - **Android:** open the [newest release](../../releases/tag/latest) on your phone, download `Embercrown.apk`, and allow the install.
 - **iPhone:** Apple only installs signed apps. [docs/BUILDING.md](docs/BUILDING.md) shows how to put it on your phone with a Mac.
-- **Computer:** `npm install`, then `npm run dev`, then open the address it prints.
+- **Computer:** download `Embercrown.html` from the same release and open it in a browser. It is the whole game in one file.
 
 New here? Read [How to play](docs/HOW_TO_PLAY.md).
 

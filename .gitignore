@@ -11,3 +11,5 @@ dist
 /ios/App/App/public
 /android/app/src/main/assets/public
 .e2e
+single
+.single

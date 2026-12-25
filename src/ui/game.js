@@ -1,4 +1,5 @@
 // Conductor: owns the save, the active scene, the main loop hooks and every screen transition.
+import { art } from '../core/pack.js';
 import { Stage } from '../engine/stage.js'; import { loadAll } from '../engine/assets.js'; import * as A from '../engine/audio.js'; import { City } from '../scenes/city.js'; import { Arena } from '../scenes/arena.js'; import { WorldMap } from '../scenes/worldmap.js';
 import * as N from '../core/nation.js'; import * as W from '../core/war.js'; import * as P from '../core/progress.js'; import * as PF from '../core/platform.js';
 import { Battle } from '../sim/battle.js'; import { AI } from '../sim/ai.js'; import { STAGES, PROLOGUE, ENDING, SPEAKERS, CHAPTERS } from '../data/story.js'; import { BUILDINGS, AGES, BANNERS, BOONS, RES_NAME, EVENTS } from '../data/nation.js'; import { CARDS, HEROES, BOSSES, RARITY } from '../data/cards.js';
@@ -84,7 +85,7 @@ export class Game {
   /** Visual-novel style scene. Tap to finish a line, tap again for the next. */
   story(lines) {
     return new Promise(done => { let i = -1, tm, full = ''; const box = el('div.say'), who = el('div.who'), end = () => { clearInterval(tm); root.remove(); done(); }, root = el('div.story', { onclick: () => { if (tm) { clearInterval(tm); tm = 0; txt.textContent = full; } else next(); } }, who, box, el('button.btn.sm.slate.skip', { onclick: e => { e.stopPropagation(); end(); } }, 'Skip')); let txt, last;
-      const next = () => { if (++i >= lines.length) return end(); const [k, t] = lines[i]; full = t; txt = el('span'); box.className = 'say' + (k ? '' : ' narr'); box.replaceChildren(...(k ? [el('h3', SPEAKERS[k])] : []), el('p', txt), el('span.nx', 'Tap to continue')); if (k !== last) who.replaceChildren(...(k ? [el('img', { src: `./art/bust_${k}.webp`, alt: '' })] : [])); who.style.display = k ? '' : 'none'; last = k; let n = 0; clearInterval(tm); tm = setInterval(() => { n += 2; txt.textContent = full.slice(0, n); if (n % 6 === 0) this.sfx('blip'); if (n >= full.length) { clearInterval(tm); tm = 0; } }, 28); };
+      const next = () => { if (++i >= lines.length) return end(); const [k, t] = lines[i]; full = t; txt = el('span'); box.className = 'say' + (k ? '' : ' narr'); box.replaceChildren(...(k ? [el('h3', SPEAKERS[k])] : []), el('p', txt), el('span.nx', 'Tap to continue')); if (k !== last) who.replaceChildren(...(k ? [el('img', { src: art('bust_' + k), alt: '' })] : [])); who.style.display = k ? '' : 'none'; last = k; let n = 0; clearInterval(tm); tm = setInterval(() => { n += 2; txt.textContent = full.slice(0, n); if (n % 6 === 0) this.sfx('blip'); if (n >= full.length) { clearInterval(tm); tm = 0; } }, 28); };
       this.ui.append(root); next(); });
   }
   newDawn() { W.newDawn(this.s); this.scr.closeAll(); this.newCity(); this.sfx('age'); this.persist(); this.toCity(); this.story([['', 'The first Warden kept one winter. You have chosen another.'], ['aldric', 'Colder this time. Good thing we know the way.']]); }

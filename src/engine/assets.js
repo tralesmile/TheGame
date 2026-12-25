@@ -1,3 +1,4 @@
+import { bytes } from '../core/pack.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -9,10 +10,10 @@ const src = {}, clips = { adv: {}, ske: {} }, tints = new Map(), bbox = new Map(
 export let worldMat, worldTex;
 
 export async function loadAll(progress = () => {}) {
-  const base = import.meta.env?.BASE_URL || './', loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); let done = 0;
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); let done = 0;
+  loader.register(p => { p.textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'PLAIN_IMAGES' }; }); // <img> decoding also works where a page policy forbids fetching blobs
   await Promise.all(FILES.map(async f => {
-    const res = await fetch(`${base}models/${f}.glb`); if (!res.ok) throw new Error(`Could not load ${f}`);
-    src[f] = await loader.parseAsync(await res.arrayBuffer(), ''); progress(++done / FILES.length);
+    src[f] = await loader.parseAsync(await bytes(`models/${f}.glb`), ''); progress(++done / FILES.length);
   }));
   for (const a of src.knight.animations) clips.adv[a.name] = a; for (const a of src.skeleton_warrior.animations) clips.ske[a.name] = a;
   src.world.scene.traverse(o => { if (o.isMesh && !worldTex) worldTex = o.material.map; });
